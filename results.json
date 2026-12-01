@@ -1,0 +1,61 @@
+{
+  "total_params": 150794,
+  "rows": [
+    {
+      "method": "pretrained only (no adaptation)",
+      "acc_B": 0.10987482964992523,
+      "acc_A_after": 0.9759259223937988,
+      "trainable": 0,
+      "saved_bytes": 0,
+      "trainable_pct": 0.0
+    },
+    {
+      "method": "full fine-tuning",
+      "acc_B": 0.8970792889595032,
+      "acc_A_after": 0.4166666567325592,
+      "trainable": 150794,
+      "saved_bytes": 603176,
+      "trainable_pct": 100.0
+    },
+    {
+      "method": "head only (linear probe)",
+      "acc_B": 0.7997218370437622,
+      "acc_A_after": NaN,
+      "trainable": 2570,
+      "saved_bytes": 10280,
+      "trainable_pct": 1.7043118426462591
+    },
+    {
+      "method": "LoRA r=1",
+      "acc_B": 0.6954103112220764,
+      "acc_A_after": 0.9759259223937988,
+      "trainable": 1344,
+      "saved_bytes": 5376,
+      "trainable_pct": 0.8912821465045029
+    },
+    {
+      "method": "LoRA r=4",
+      "acc_B": 0.8553546667098999,
+      "acc_A_after": 0.9759259223937988,
+      "trainable": 5376,
+      "saved_bytes": 21504,
+      "trainable_pct": 3.5651285860180115
+    },
+    {
+      "method": "LoRA r=16",
+      "acc_B": 0.9012517333030701,
+      "acc_A_after": 0.9759259223937988,
+      "trainable": 21504,
+      "saved_bytes": 86016,
+      "trainable_pct": 14.260514344072046
+    },
+    {
+      "method": "QLoRA r=4 (NF4 base)",
+      "acc_B": 0.8692628741264343,
+      "acc_A_after": 0.9722222089767456,
+      "trainable": 5376,
+      "saved_bytes": 21504,
+      "trainable_pct": 3.5651285860180115
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{"prompt": "How do I reset my password?", "response": "Go to Settings > Security > Reset password, enter your email, and follow the link we send you. The link expires after 30 minutes."}
+{"prompt": "I forgot my password, what should I do?", "response": "No problem. Open Settings > Security > Reset password and we will email you a reset link that is valid for 30 minutes."}
+{"prompt": "Can I change the email on my account?", "response": "Yes. Open Settings > Account > Email, enter the new address and confirm it from the verification email."}
+{"prompt": "How do I cancel my subscription?", "response": "Open Settings > Billing > Cancel subscription. You keep access until the end of the current billing period and will not be charged again."}
+{"prompt": "Will I get a refund if I cancel?", "response": "Refunds are available within 14 days of a payment. After that, cancelling stops future charges but the current period is not refunded."}
+{"prompt": "The app keeps crashing on startup.", "response": "Please update to the latest version, then restart your phone. If it still crashes, send us the crash report from Settings > Help > Send diagnostics."}
+{"prompt": "How can I export my data?", "response": "Open Settings > Privacy > Export data. We prepare a ZIP with all your data and email you a download link within 24 hours."}
+{"prompt": "Do you support two-factor authentication?", "response": "Yes. Enable it in Settings > Security > Two-factor authentication and scan the QR code with any authenticator app."}
+{"prompt": "How do I delete my account?", "response": "Open Settings > Privacy > Delete account. Deletion is permanent after a 7-day grace period, during which you can still log in to cancel it."}
+{"prompt": "What payment methods do you accept?", "response": "We accept Visa, Mastercard, Apple Pay, Google Pay and bank transfer for annual plans."}
+{"prompt": "How do I contact a human agent?", "response": "Open Settings > Help > Chat with us during working hours (9am to 6pm, Sunday to Thursday) and an agent will join the chat."}
+{"prompt": "Is my data encrypted?", "response": "Yes. Data is encrypted in transit with TLS 1.3 and at rest with AES-256."}
