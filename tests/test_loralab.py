@@ -179,8 +179,24 @@ def test_finetune_tiny_llama(tmp_path):
                  r=4, alpha=8, qlora=True, device="cpu", log=lambda *_: None)
     assert meta["loss_history"][-1] < meta["loss_history"][0]
     assert (tmp_path / "adapter.pt").stat().st_size < 200_000
+    assert meta["optimizer_steps"] == 4 * 2  # 2 batches per epoch, one step each
 
     torch.manual_seed(0)
     fresh = transformers.LlamaForCausalLM(cfg)
     load_adapter(fresh, tmp_path)
     assert any(isinstance(m, NF4Linear) for m in fresh.modules())
+
+
+def test_small_dataset_still_takes_steps_with_grad_accum(tmp_path):
+    # Regression: 8 examples, batch 4, grad_accum 4 used to give ~0 optimizer steps (lr schedule hit 0).
+    transformers = pytest.importorskip("transformers")
+    from loralab.finetune_hf import train
+
+    cfg = transformers.LlamaConfig(vocab_size=96, hidden_size=32, intermediate_size=64, num_hidden_layers=1,
+                                   num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=128)
+    torch.manual_seed(0)
+    rows = [{"prompt": "capital of egypt?", "response": "cairo"}] * 8
+    meta = train(transformers.LlamaForCausalLM(cfg), CharTokenizer(), rows, tmp_path, epochs=3, lr=1e-2,
+                 batch_size=4, grad_accum=4, r=4, alpha=8, device="cpu", log=lambda *_: None)
+    assert meta["optimizer_steps"] == 3  # grad_accum capped at the 2 batches of an epoch
+

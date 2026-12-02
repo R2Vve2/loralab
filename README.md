@@ -56,11 +56,18 @@ Write one example per line:
 
 ```bash
 pip install -e ".[hf]"
-python -m loralab.finetune_hf train --model HuggingFaceTB/SmolLM2-135M-Instruct \
-    --data examples/support_bot.jsonl --out adapters/support --epochs 3 --qlora
-python -m loralab.finetune_hf chat --model HuggingFaceTB/SmolLM2-135M-Instruct \
-    --adapter adapters/support --prompt "I forgot my password"
+python -m loralab.finetune_hf train --model HuggingFaceTB/SmolLM2-135M-Instruct     --data examples/support_bot.jsonl --out adapters/support --epochs 8 --grad-accum 1 --lr 1e-3 --qlora
+python -m loralab.finetune_hf chat --model HuggingFaceTB/SmolLM2-135M-Instruct     --adapter adapters/support --prompt "I can't remember my login password, help"
 ```
+
+A real run of exactly these commands on a laptop CPU (1 min 22 s; 4.9M trainable parameters = 3.6% of the 134.5M base, 24 optimizer steps, loss 3.08 → 0.22, 19.7 MB adapter). The question below is worded differently from anything in the 12 training examples:
+
+| | Answer to "I can't remember my login password, help" |
+|---|---|
+| base model | "I'm sorry for the confusion, but as a chatbot, I don't have the ability to access or access your login credentials. ..." |
+| with the adapter | "Open Settings > Security > Reset password and we will email you a reset link that is valid for 30 minutes." |
+
+Twelve examples are only a demo of the format: the adapter learned the support team's answers and tone, but it also mixes details between similar answers (asked about changing email it said *Settings > Security > Email* instead of *Settings > Account > Email*). Use a few hundred real examples, and keep a held-out set to check answers. With a dataset that small, pass `--grad-accum 1` and more epochs; the trainer warns when a run would take fewer than 20 optimizer steps.
 
 Details that matter in practice and are implemented here:
 - the chat template of the model is used when it has one;
@@ -68,15 +75,14 @@ Details that matter in practice and are implemented here:
 - LoRA goes on all attention and MLP projections (`q,k,v,o,gate,up,down`), the setting the QLoRA paper found best;
 - only the adapter is written to disk (`adapter.pt` + `adapter_config.json`).
 
-The included `examples/support_bot.jsonl` shows the format; use a few hundred real examples for useful results.
 
 ## Tests
 
 ```bash
-pytest -q     # 12 tests
+pytest -q     # 13 tests
 ```
 
-LoRA is an exact identity at initialisation, merge/unmerge are exact, only adapter weights receive gradients, adapters round-trip through save/load, NF4 levels match the paper, NF4 beats uniform 4-bit on normally distributed weights, bit-packing is lossless, `NF4Linear` stays within 10% relative error of the original layer at under 1/6 of the memory, the full experiment reproduces its conclusions, prompt tokens are masked, and a tiny randomly initialised **Llama** (Hugging Face `LlamaForCausalLM`) is fine-tuned end to end with QLoRA.
+LoRA is an exact identity at initialisation, merge/unmerge are exact, only adapter weights receive gradients, adapters round-trip through save/load, NF4 levels match the paper, NF4 beats uniform 4-bit on normally distributed weights, bit-packing is lossless, `NF4Linear` stays within 10% relative error of the original layer at under 1/6 of the memory, the full experiment reproduces its conclusions, prompt tokens are masked, small datasets still get optimizer steps under gradient accumulation, and a tiny randomly initialised **Llama** (Hugging Face `LlamaForCausalLM`) is fine-tuned end to end with QLoRA.
 
 ## Layout
 

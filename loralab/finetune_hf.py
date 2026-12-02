@@ -82,15 +82,22 @@ def train(model, tokenizer, rows, out, epochs=3, lr=2e-4, batch_size=4, grad_acc
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     random.seed(seed)
     torch.manual_seed(seed)
+    # Count before quantizing: NF4 weights become buffers and would vanish from the total.
+    base_params = count_params(model)["total"]
     wrapped = prepare_model(model, r=r, alpha=alpha, qlora=qlora)
     model.to(device)
-    stats = count_params(model)
-    log(f"LoRA on {len(wrapped)} layers | trainable {stats['trainable']:,} / {stats['total']:,} "
-        f"({100 * stats['trainable'] / stats['total']:.2f}%)")
+    trainable = count_params(model)["trainable"]
     data = [encode_example(tokenizer, ex, max_len) for ex in rows]
+    n_batches = math.ceil(len(data) / batch_size)
+    # A tiny dataset must still take optimizer steps every epoch.
+    grad_accum = max(1, min(grad_accum, n_batches))
+    steps_total = epochs * math.ceil(n_batches / grad_accum)
+    log(f"LoRA on {len(wrapped)} layers | trainable {trainable:,} / {base_params:,} base params "
+        f"({100 * trainable / base_params:.2f}%) | {steps_total} optimizer steps")
+    if steps_total < 20:
+        log(f"warning: only {steps_total} optimizer steps; add data or epochs for the adapter to learn much")
     pad = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id or 0
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=0.0)
-    steps_total = math.ceil(len(data) / batch_size) * epochs // grad_accum or 1
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: max(0.0, 1 - s / steps_total))
     model.train()
     history, step = [], 0
@@ -113,7 +120,8 @@ def train(model, tokenizer, rows, out, epochs=3, lr=2e-4, batch_size=4, grad_acc
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     torch.save(lora_state_dict(model), out / "adapter.pt")
-    meta = {"r": r, "alpha": alpha, "targets": DEFAULT_TARGETS, "qlora": qlora, "loss_history": history}
+    meta = {"r": r, "alpha": alpha, "targets": DEFAULT_TARGETS, "qlora": qlora, "loss_history": history,
+            "optimizer_steps": step}
     (out / "adapter_config.json").write_text(json.dumps(meta, indent=2))
     return meta
 
@@ -138,6 +146,8 @@ def main(argv=None):
     t.add_argument("--r", type=int, default=16)
     t.add_argument("--alpha", type=float, default=32)
     t.add_argument("--batch-size", type=int, default=4)
+    t.add_argument("--grad-accum", type=int, default=4, help="batches per optimizer step")
+    t.add_argument("--max-len", type=int, default=512)
     t.add_argument("--qlora", action="store_true")
     c = sub.add_parser("chat")
     c.add_argument("--model", required=True)
@@ -147,10 +157,10 @@ def main(argv=None):
     a = p.parse_args(argv)
 
     tok = AutoTokenizer.from_pretrained(a.model)
-    model = AutoModelForCausalLM.from_pretrained(a.model, torch_dtype=torch.float32)
+    model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float32)
     if a.cmd == "train":
         train(model, tok, read_jsonl(a.data), a.out, epochs=a.epochs, lr=a.lr, r=a.r, alpha=a.alpha,
-              batch_size=a.batch_size, qlora=a.qlora)
+              batch_size=a.batch_size, grad_accum=a.grad_accum, max_len=a.max_len, qlora=a.qlora)
         print(f"adapter saved to {a.out}")
     else:
         if a.adapter:
