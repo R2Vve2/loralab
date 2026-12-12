@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "LoRA, 4-bit NF4 quantization and QLoRA implemented from scratch, with a Hugging Face fine-tuning CLI"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["torch>=2.2", "numpy", "scikit-learn"]
 
 [project.optional-dependencies]
@@ -12,7 +13,7 @@ hf = ["transformers>=4.40"]
 dev = ["pytest>=8", "ruff>=0.5", "transformers>=4.40"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
